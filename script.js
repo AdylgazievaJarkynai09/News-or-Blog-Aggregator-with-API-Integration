@@ -1,8 +1,20 @@
-const API_KEY = "c8dc8cb7d9622d3ad5e73635dd1150d2";
-const COUNTRY = "ng";
-const LANG = "en";
-const BASE_URL = "https://gnews.io/api/v4";
+
+/* ========================================
+   NaijaNews — Currents API
+   ======================================== */
+
+// Вставь свой Currents API key вместо YOUR_CURRENTS_API_KEY
+const API_KEY = "3GPCAdOlHfKRZITEtWXy5mzEJeTY6CwWcki0ZkbgO7AUDmcm";
+
+const BASE_URL = "https://api.currentsapi.services/v1";
+const COUNTRY = "NG";
+const DEFAULT_LANG = "en";
 const MAX_ARTICLES = 10;
+
+
+/* ========================================
+   DOM Elements
+   ======================================== */
 
 const newsType = document.getElementById("newsType");
 const newsDetails = document.getElementById("newsdetails");
@@ -10,137 +22,333 @@ const newsQuery = document.getElementById("newsQuery");
 const searchBtn = document.getElementById("searchBtn");
 const brand = document.getElementById("brand");
 
-// id ссылки в навбаре -> [категория GNews, заголовок]
+const languageSelect = document.getElementById("language");
+const sortSelect = document.getElementById("sortBy");
+
+
+/* ========================================
+   Categories
+   ======================================== */
+
+// ID ссылки в navbar -> категория Currents и заголовок
+
 const CATEGORIES = {
-  general: ["general", "General News"],
-  business: ["business", "Business"],
-  sport: ["sports", "Sports"],
-  technology: ["technology", "Technology"],
-  entertainment: ["entertainment", "Entertainment"],
+    general: ["general", "General News"],
+    business: ["business", "Business"],
+    sport: ["sports", "Sports"],
+    technology: ["technology", "Technology"],
+    entertainment: ["entertainment", "Entertainment"]
 };
 
-function buildUrl(path, params) {
-  const query = new URLSearchParams({ ...params, apikey: API_KEY, max: MAX_ARTICLES });
-  for (const [key, value] of [...query]) {
-    if (!value) query.delete(key);
-  }
-  return `${BASE_URL}/${path}?${query}`;
-}
+
+/* ========================================
+   Helpers
+   ======================================== */
 
 function escapeHtml(text = "") {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
+    const div = document.createElement("div");
+    div.textContent = text;
+    return div.innerHTML;
 }
 
-async function loadNews(title, url) {
-  newsType.innerHTML = `<h4 class="mb-3">${escapeHtml(title)}</h4>`;
-  newsDetails.innerHTML = `<p class="text-muted mt-3">Загрузка...</p>`;
 
-  try {
-    const response = await fetch(url);
-    const data = await response.json();
+function buildUrl(endpoint, params = {}) {
+    const query = new URLSearchParams();
 
-    if (!response.ok) {
-      const msg = Array.isArray(data.errors)
-        ? data.errors.join(", ")
-        : `HTTP ${response.status}`;
-      throw new Error(msg);
+    for (const [key, value] of Object.entries(params)) {
+        if (value !== undefined && value !== null && value !== "") {
+            query.set(key, value);
+        }
     }
 
-    showNews(data.articles || []);
-  } catch (error) {
-    console.error("Error fetching news:", error);
-    newsDetails.innerHTML = `<p class="text-danger mt-3">Не удалось загрузить новости: ${escapeHtml(error.message)}</p>`;
-  }
+    return `${BASE_URL}/${endpoint}?${query.toString()}`;
 }
 
-function showNews(articles) {
-  if (!articles.length) {
-    newsDetails.innerHTML = `<p class="text-muted mt-3">Ничего не найдено</p>`;
-    return;
-  }
 
-  newsDetails.innerHTML = articles
-    .map(
-      (news) => `
-      <div class="col-sm-6 col-md-4 col-lg-3 mt-3">
-        <div class="card h-100">
-          <img class="card-img-top" src="${news.image || "https://placehold.co/400x200"}"
-               alt="News Image" onerror="this.src='https://placehold.co/400x200'">
-          <div class="card-body d-flex flex-column">
-            <h5 class="card-title">${escapeHtml(news.title)}</h5>
-            <p class="text-primary mb-1">${escapeHtml(news.source.name)}</p>
-            <p class="text-muted small">${new Date(news.publishedAt).toLocaleString()}</p>
-            <p class="text-muted flex-grow-1">${escapeHtml(news.description || "")}</p>
-            <a class="btn btn-dark mt-auto" href="${news.url}" target="_blank" rel="noopener">Read more</a>
-          </div>
-        </div>
-      </div>`
-    )
-    .join("");
+function getApiHeaders() {
+    return {
+        "Authorization": `Bearer ${API_KEY}`
+    };
 }
 
-// Клик по категориям в бургер-меню
-for (const [id, [category, title]] of Object.entries(CATEGORIES)) {
-  const el = document.getElementById(id);
-  if (!el) continue;
 
-  el.addEventListener("click", (e) => {
-    e.preventDefault();
-    loadNews(
-      title,
-      buildUrl("top-headlines", { country: COUNTRY, lang: LANG, category })
-    );
-  });
-}
+/* ========================================
+   API Request
+   ======================================== */
 
-// Поиск: ключевое слово + язык + сортировка
-if (searchBtn) {
-  searchBtn.addEventListener("click", () => {
-    const q = (newsQuery.value || "").trim();
-    if (!q) return;
-
-    const language = document.getElementById("language")?.value || "";
-    const sortBy = document.getElementById("sortBy")?.value || "publishedAt";
-
-    const url = buildUrl("search", {
-      q,
-      lang: language || LANG,
-      country: COUNTRY,
-      sortby: sortBy,
+async function fetchNews(url) {
+    const response = await fetch(url, {
+        method: "GET",
+        headers: getApiHeaders()
     });
 
-    loadNews(`Search: ${q}`, url);
-  });
-}
+    const data = await response.json();
 
-// Enter в поле поиска
-if (newsQuery) {
-  newsQuery.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      searchBtn?.click();
+    if (!response.ok || data.status === "error") {
+        throw new Error(
+            data.message ||
+            data.msg ||
+            `HTTP Error ${response.status}`
+        );
     }
-  });
+
+    return data.news || [];
 }
 
-// Клик по логотипу — сброс к общей ленте
+
+/* ========================================
+   Load News
+   ======================================== */
+
+async function loadNews(title, url) {
+    newsType.innerHTML = `
+        <h4 class="mb-3">${escapeHtml(title)}</h4>
+    `;
+
+    newsDetails.innerHTML = `
+        <p class="text-muted mt-3">Loading news...</p>
+    `;
+
+    try {
+        const articles = await fetchNews(url);
+
+        showNews(articles);
+
+    } catch (error) {
+        console.error("Error fetching news:", error);
+
+        newsDetails.innerHTML = `
+            <div class="col-12">
+                <p class="text-danger mt-3">
+                    Failed to load news:
+                    ${escapeHtml(error.message)}
+                </p>
+            </div>
+        `;
+    }
+}
+
+
+/* ========================================
+   Display News
+   ======================================== */
+
+function showNews(articles) {
+    if (!articles.length) {
+        newsDetails.innerHTML = `
+            <div class="col-12">
+                <p class="text-muted mt-3">
+                    No news found.
+                </p>
+            </div>
+        `;
+        return;
+    }
+
+    newsDetails.innerHTML = articles.map(news => {
+
+        const image = news.image ||
+            "https://placehold.co/400x200?text=No+Image";
+
+        const title = news.title || "Untitled";
+
+        const description = news.description || "No description available.";
+
+        const source = news.author || getSourceFromUrl(news.url);
+
+        const published = news.published
+            ? new Date(news.published).toLocaleString()
+            : "Date unavailable";
+
+        const url = news.url || "#";
+
+        return `
+            <div class="col-6 col-md-4 col-lg-3">
+                <div class="card h-100">
+
+                    <img
+                        class="card-img-top"
+                        src="${escapeHtml(image)}"
+                        alt="${escapeHtml(title)}"
+                        onerror="this.onerror=null;this.src='https://placehold.co/400x200?text=No+Image'"
+                    >
+
+                    <div class="card-body d-flex flex-column">
+
+                        <h5 class="card-title">
+                            ${escapeHtml(title)}
+                        </h5>
+
+                        <p class="text-primary mb-1">
+                            ${escapeHtml(source)}
+                        </p>
+
+                        <p class="text-muted small">
+                            ${escapeHtml(published)}
+                        </p>
+
+                        <p class="card-text flex-grow-1">
+                            ${escapeHtml(description)}
+                        </p>
+
+                        <a
+                            class="btn btn-dark mt-auto"
+                            href="${escapeHtml(url)}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Read more
+                        </a>
+
+                    </div>
+                </div>
+            </div>
+        `;
+
+    }).join("");
+}
+
+
+/* ========================================
+   Get Source Name
+   ======================================== */
+
+function getSourceFromUrl(url) {
+    if (!url) {
+        return "Unknown source";
+    }
+
+    try {
+        return new URL(url).hostname.replace(/^www\./, "");
+    } catch {
+        return "News source";
+    }
+}
+
+
+/* ========================================
+   Category Navigation
+   ======================================== */
+
+for (const [id, [category, title]] of Object.entries(CATEGORIES)) {
+
+    const element = document.getElementById(id);
+
+    if (!element) continue;
+
+    element.addEventListener("click", event => {
+
+        event.preventDefault();
+
+        const url = buildUrl("latest-news", {
+            country: COUNTRY,
+            language: DEFAULT_LANG,
+            category: category,
+            page_size: MAX_ARTICLES
+        });
+
+        loadNews(title, url);
+
+    });
+
+}
+
+
+/* ========================================
+   Search News
+   ======================================== */
+
+function searchNews() {
+
+    const query = (newsQuery.value || "").trim();
+
+    if (!query) {
+        newsQuery.focus();
+        return;
+    }
+
+    const language = languageSelect?.value || DEFAULT_LANG;
+
+    const sortBy = sortSelect?.value || "publishedAt";
+
+    const url = buildUrl("search", {
+        keywords: query,
+        language: language,
+        country: COUNTRY,
+        page_size: MAX_ARTICLES
+    });
+
+    loadNews(`Search: ${query}`, url);
+}
+
+
+/* ========================================
+   Search Button
+   ======================================== */
+
+if (searchBtn) {
+    searchBtn.addEventListener("click", searchNews);
+}
+
+
+/* ========================================
+   Enter Key
+   ======================================== */
+
+if (newsQuery) {
+
+    newsQuery.addEventListener("keydown", event => {
+
+        if (event.key === "Enter") {
+            event.preventDefault();
+            searchNews();
+        }
+
+    });
+
+}
+
+
+/* ========================================
+   Brand — Home
+   ======================================== */
+
 if (brand) {
-  brand.addEventListener("click", (e) => {
-    e.preventDefault();
-    newsQuery.value = "";
-    loadNews(
-      "Headlines",
-      buildUrl("top-headlines", { country: COUNTRY, lang: LANG, category: "general" })
-    );
-  });
+
+    brand.addEventListener("click", event => {
+
+        event.preventDefault();
+
+        newsQuery.value = "";
+
+        const url = buildUrl("latest-news", {
+            country: COUNTRY,
+            language: DEFAULT_LANG,
+            category: "general",
+            page_size: MAX_ARTICLES
+        });
+
+        loadNews("Headlines", url);
+
+    });
+
 }
 
-// Стартовая загрузка
+
+/* ========================================
+   Initial News
+   ======================================== */
+
 window.addEventListener("load", () => {
-  loadNews(
-    "Headlines",
-    buildUrl("top-headlines", { country: COUNTRY, lang: LANG, category: "general" })
-  );
+
+    const url = buildUrl("latest-news", {
+        country: COUNTRY,
+        language: DEFAULT_LANG,
+        category: "general",
+        page_size: MAX_ARTICLES
+    });
+
+    loadNews("Headlines", url);
+
 });
+
