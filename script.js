@@ -1,6 +1,6 @@
 /* NaijaNews — Currents API (упрощённая версия) */
 
-const API_KEY = "YOUR_CURRENTS_API_KEY";
+const API_KEY = "3GPCAdOlHfKRZITEtWXy5mzEJeTY6CwWcki0ZkbgO7AUDmcm";
 const BASE_URL = "https://api.currentsapi.services/v1";
 const COUNTRY = "NG";
 const DEFAULT_LANG = "en";
