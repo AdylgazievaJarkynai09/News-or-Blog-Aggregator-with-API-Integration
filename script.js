@@ -1,6 +1,7 @@
-/* NaijaNews — Currents API (упрощённая версия) */
+
 
 const API_KEY = "3GPCAdOlHfKRZITEtWXy5mzEJeTY6CwWcki0ZkbgO7AUDmcm";
+
 const BASE_URL = "https://api.currentsapi.services/v1";
 const COUNTRY = "NG";
 const DEFAULT_LANG = "en";
@@ -44,15 +45,14 @@ async function loadNews(title, endpoint, params = {}) {
     newsDetails.innerHTML = `<p class="text-muted mt-3">Loading news...</p>`;
 
     const query = new URLSearchParams({
+        apiKey: API_KEY,
         country: COUNTRY,
         page_size: MAX_ARTICLES,
         ...params
     });
 
     try {
-        const response = await fetch(`${BASE_URL}/${endpoint}?${query}`, {
-            headers: { Authorization: `Bearer ${API_KEY}` }
-        });
+        const response = await fetch(`${BASE_URL}/${endpoint}?${query}`);
         const data = await response.json();
 
         if (!response.ok || data.status === "error") {
