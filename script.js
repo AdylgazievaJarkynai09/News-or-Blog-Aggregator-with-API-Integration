@@ -1,19 +1,19 @@
 
-
 const API_KEY = "3GPCAdOlHfKRZITEtWXy5mzEJeTY6CwWcki0ZkbgO7AUDmcm";
-
 const BASE_URL = "https://api.currentsapi.services/v1";
-const COUNTRY = "NG";
-const DEFAULT_LANG = "en";
-const MAX_ARTICLES = 10;
-const NO_IMAGE = "https://placehold.co/400x200?text=No+Image";
 
 const $ = id => document.getElementById(id);
+
 const newsType = $("newsType");
 const newsDetails = $("newsdetails");
 const newsQuery = $("newsQuery");
 
-// ID ссылки в navbar -> [категория Currents, заголовок]
+const COUNTRY = "NG";
+const LANGUAGE = "en";
+const MAX_ARTICLES = 10;
+const NO_IMAGE = "https://placehold.co/400x200?text=No+Image";
+
+// News categories
 const CATEGORIES = {
     general: ["general", "General News"],
     business: ["business", "Business"],
@@ -22,27 +22,10 @@ const CATEGORIES = {
     entertainment: ["entertainment", "Entertainment"]
 };
 
-/* ---------- Helpers ---------- */
-
-function escapeHtml(text = "") {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML.replace(/"/g, "&quot;");
-}
-
-function getSource(url) {
-    try {
-        return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-        return "Unknown source";
-    }
-}
-
-/* ---------- Load & show news ---------- */
-
+// Load news from API
 async function loadNews(title, endpoint, params = {}) {
-    newsType.innerHTML = `<h4 class="mb-3">${escapeHtml(title)}</h4>`;
-    newsDetails.innerHTML = `<p class="text-muted mt-3">Loading news...</p>`;
+    newsType.textContent = title;
+    newsDetails.innerHTML = "<p>Loading news...</p>";
 
     const query = new URLSearchParams({
         apiKey: API_KEY,
@@ -56,81 +39,98 @@ async function loadNews(title, endpoint, params = {}) {
         const data = await response.json();
 
         if (!response.ok || data.status === "error") {
-            throw new Error(data.message || data.msg || `HTTP Error ${response.status}`);
+            throw new Error(data.message || "Failed to load news");
         }
 
         showNews(data.news || []);
+
     } catch (error) {
-        console.error("Error fetching news:", error);
+        console.error(error);
         newsDetails.innerHTML = `
-            <div class="col-12">
-                <p class="text-danger mt-3">Failed to load news: ${escapeHtml(error.message)}</p>
-            </div>`;
+            <p class="text-danger">Failed to load news.</p>`;
     }
 }
 
+// Display news cards
 function showNews(articles) {
     if (!articles.length) {
-        newsDetails.innerHTML = `
-            <div class="col-12">
-                <p class="text-muted mt-3">No news found.</p>
-            </div>`;
+        newsDetails.innerHTML = "<p>No news found.</p>";
         return;
     }
 
-    newsDetails.innerHTML = articles.map(news => {
-        const title = news.title || "Untitled";
-        const published = news.published
-            ? new Date(news.published).toLocaleString()
-            : "Date unavailable";
+    newsDetails.innerHTML = articles.map(news => `
+        <div class="col-6 col-md-4 col-lg-3">
+            <div class="card h-100">
+                <img class="card-img-top"
+                     src="${news.image || NO_IMAGE}"
+                     alt="News image"
+                     onerror="this.onerror=null;this.src='${NO_IMAGE}'">
 
-        return `
-            <div class="col-6 col-md-4 col-lg-3">
-                <div class="card h-100">
-                    <img class="card-img-top"
-                         src="${escapeHtml(news.image || NO_IMAGE)}"
-                         alt="${escapeHtml(title)}"
-                         onerror="this.onerror=null;this.src='${NO_IMAGE}'">
-                    <div class="card-body d-flex flex-column">
-                        <h5 class="card-title">${escapeHtml(title)}</h5>
-                        <p class="text-primary mb-1">${escapeHtml(news.author || getSource(news.url))}</p>
-                        <p class="text-muted small">${escapeHtml(published)}</p>
-                        <p class="card-text flex-grow-1">${escapeHtml(news.description || "No description available.")}</p>
-                        <a class="btn btn-dark mt-auto"
-                           href="${escapeHtml(news.url || "#")}"
-                           target="_blank" rel="noopener noreferrer">Read more</a>
-                    </div>
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">${news.title || "Untitled"}</h5>
+
+                    <p class="text-primary">
+                        ${news.author || new URL(news.url).hostname}
+                    </p>
+
+                    <p class="text-muted small">
+                        ${news.published
+                            ? new Date(news.published).toLocaleDateString()
+                            : "Date unavailable"}
+                    </p>
+
+                    <p class="card-text flex-grow-1">
+                        ${news.description || "No description available."}
+                    </p>
+
+                    <a href="${news.url || "#"}"
+                       class="btn btn-dark mt-auto"
+                       target="_blank"
+                       rel="noopener noreferrer">
+                        Read more
+                    </a>
                 </div>
-            </div>`;
-    }).join("");
+            </div>
+        </div>
+    `).join("");
 }
 
-/* ---------- Actions ---------- */
+// Load headlines
+function loadHeadlines() {
+    loadNews("Headlines", "latest-news", {
+        language: LANGUAGE,
+        category: "general"
+    });
+}
 
-const loadHeadlines = () =>
-    loadNews("Headlines", "latest-news", { language: DEFAULT_LANG, category: "general" });
-
+// Search news
 function searchNews() {
     const query = newsQuery.value.trim();
-    if (!query) return newsQuery.focus();
+
+    if (!query) return;
 
     loadNews(`Search: ${query}`, "search", {
         keywords: query,
-        language: $("language")?.value || DEFAULT_LANG
+        language: $("language")?.value || LANGUAGE
     });
 }
 
-/* ---------- Events ---------- */
-
-for (const [id, [category, title]] of Object.entries(CATEGORIES)) {
+// Category buttons
+Object.entries(CATEGORIES).forEach(([id, [category, title]]) => {
     $(id)?.addEventListener("click", event => {
         event.preventDefault();
-        loadNews(title, "latest-news", { language: DEFAULT_LANG, category });
-    });
-}
 
+        loadNews(title, "latest-news", {
+            language: LANGUAGE,
+            category
+        });
+    });
+});
+
+// Search button
 $("searchBtn")?.addEventListener("click", searchNews);
 
+// Search using Enter
 newsQuery?.addEventListener("keydown", event => {
     if (event.key === "Enter") {
         event.preventDefault();
@@ -138,11 +138,14 @@ newsQuery?.addEventListener("keydown", event => {
     }
 });
 
+// Return to homepage
 $("brand")?.addEventListener("click", event => {
     event.preventDefault();
     newsQuery.value = "";
     loadHeadlines();
 });
 
+// Load news when page opens
 window.addEventListener("load", loadHeadlines);
+
 
