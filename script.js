@@ -115,7 +115,7 @@ function searchNews() {
     });
 }
 
-// Category buttons
+
 Object.entries(CATEGORIES).forEach(([id, [category, title]]) => {
     $(id)?.addEventListener("click", event => {
         event.preventDefault();
@@ -127,10 +127,7 @@ Object.entries(CATEGORIES).forEach(([id, [category, title]]) => {
     });
 });
 
-// Search button
 $("searchBtn")?.addEventListener("click", searchNews);
-
-// Search using Enter
 newsQuery?.addEventListener("keydown", event => {
     if (event.key === "Enter") {
         event.preventDefault();
