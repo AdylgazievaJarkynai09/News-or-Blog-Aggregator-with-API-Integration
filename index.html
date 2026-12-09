@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 
@@ -47,33 +46,15 @@
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
 
                         <li class="nav-item">
-                            <a class="nav-link" href="#general" id="general">
-                                General
-                            </a>
+                            <a class="nav-link" href="#articles" id="articles">Articles</a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="#business" id="business">
-                                Business
-                            </a>
+                            <a class="nav-link" href="#blogs" id="blogs">Blogs</a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link" href="#sports" id="sport">
-                                Sports
-                            </a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="#technology" id="technology">
-                                Technology
-                            </a>
-                        </li>
-
-                        <li class="nav-item">
-                            <a class="nav-link" href="#entertainment" id="entertainment">
-                                Entertainment
-                            </a>
+                            <a class="nav-link" href="#reports" id="reports">Reports</a>
                         </li>
 
                     </ul>
@@ -118,15 +99,14 @@
 
                 <div class="col-md-6">
 
-                    <label for="language" class="form-label">
-                        Language:
+                    <label for="perPage" class="form-label">
+                        Per page:
                     </label>
 
-                    <select id="language" class="form-select">
-                        <option value="">All Languages</option>
-                        <option value="en">English</option>
-                        <option value="es">Spanish</option>
-                        <option value="fr">French</option>
+                    <select id="perPage" class="form-select">
+                        <option value="12">12</option>
+                        <option value="24">24</option>
+                        <option value="48">48</option>
                     </select>
 
                 </div>
@@ -138,8 +118,9 @@
                     </label>
 
                     <select id="sortBy" class="form-select">
-                        <option value="publishedAt">Date Published</option>
-                        <option value="relevance">Relevance</option>
+                        <option value="-published_at">Newest first</option>
+                        <option value="published_at">Oldest first</option>
+                        <option value="-updated_at">Recently updated</option>
                     </select>
 
                 </div>
